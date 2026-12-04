@@ -32,8 +32,7 @@ git clone https://github.com/almas-codes/dotnet-performance-lab.git
 cd dotnet-performance-lab
 dotnet restore
 dotnet build
-dotnet test
-dotnet run --project src/PerformanceLab.Cli -- validate
+dotnet test   # BenchmarkValidationTests validates the benchmark catalog
 ```
 
 ### Full production QA
@@ -43,17 +42,9 @@ dotnet run --project src/PerformanceLab.Cli -- validate
 ./infrastructure/scripts/qa.ps1
 ```
 
-## CLI
+## Running benchmarks
 
-```bash
-dotnet run --project src/PerformanceLab.Cli -- list
-dotnet run --project src/PerformanceLab.Cli -- environment
-dotnet run --project src/PerformanceLab.Cli -- run --benchmark dictionary-vs-list --quick
-dotnet run --project src/PerformanceLab.Cli -- run --category EfCore --quick
-dotnet run --project src/PerformanceLab.Cli -- clean
-```
-
-Use `--quick` for development/QA. Omit it for standard reproducible runs.
+A benchmark runner CLI (`PerformanceLab.Cli`) is planned but not in the repo yet, so benchmarks can't be run from the command line today. The catalog is validated by `dotnet test`, and the dashboard lists it (`dotnet run --project src/PerformanceLab.Web`).
 
 ## Benchmark catalog
 
@@ -73,7 +64,7 @@ Per-benchmark README files: [`benchmarks/`](benchmarks/)
 ## Architecture
 
 ```text
-PerformanceLab.Cli
+PerformanceLab.Cli          (planned)
         ↓
 PerformanceLab.Benchmarks   (BenchmarkDotNet scenarios)
         ↓

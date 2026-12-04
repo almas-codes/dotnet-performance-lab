@@ -9,7 +9,6 @@
     <Project Path="src/PerformanceLab.Data.EfCore/PerformanceLab.Data.EfCore.csproj" />
     <Project Path="src/PerformanceLab.Data/PerformanceLab.Data.csproj" />
     <Project Path="src/PerformanceLab.Reporting/PerformanceLab.Reporting.csproj" />
-    <Project Path="src/PerformanceLab.Cli/PerformanceLab.Cli.csproj" />
     <Project Path="src/PerformanceLab.Web/PerformanceLab.Web.csproj" />
   </Folder>
   <Folder Name="/tests/">

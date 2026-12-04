@@ -4,8 +4,8 @@
 `dotnet-performance-lab` is a catalog of reproducible BenchmarkDotNet experiments that answer concrete .NET engineering questions, such as dictionary vs list lookup, EF Core vs Dapper vs ADO.NET, and offset vs keyset pagination. Every scenario carries an id, category, description, hypothesis, a benchmark class with a baseline, and a methodology README. Database scenarios run against a local PostgreSQL started with Docker Compose. A Blazor Server dashboard lists the catalog.
 
 ## Known repo state (read first)
-- `src/PerformanceLab.Cli` is **missing** from disk and git. `dotnet-performance-lab.slnx`, `README.md`, `CONTRIBUTING.md`, `.github/workflows/ci.yml`, `infrastructure/scripts/qa.ps1` and `Home.razor` still reference it. As a result, `dotnet build`/`dotnet test` at the root fail with MSB3202, and every `dotnet run --project src/PerformanceLab.Cli ...` command is broken.
-- `global.json` is missing, but `README.md` and CI (`global-json-file: global.json`) expect it.
+- `src/PerformanceLab.Cli` does not exist (it is planned). It was removed from the `.slnx`, CI, `qa.ps1`, README, CONTRIBUTING and `Home.razor`. Catalog validation runs in `BenchmarkValidationTests`. Benchmarks cannot be run from the command line yet.
+- `global.json` pins SDK `10.0.100` with `rollForward: latestFeature`. CI's `setup-dotnet` reads it.
 - No project has an entry point that runs benchmarks: there is no `Main`, `BenchmarkSwitcher` or `BenchmarkRunner` under `src/`.
 - These projects contain only a `.csproj`, no sources: `PerformanceLab.Data.Dapper`, `PerformanceLab.Data.AdoNet`, and the projects that are not in the solution (`AspNetCore`, `Caching`, `Concurrency`, `Runtime`, `Serialization`).
 - Do not "fix" any of this unless the task asks you to. Work around it with the per-project commands below.
@@ -40,11 +40,11 @@ Dependency direction: `Web -> Benchmarks, Core, Analysis, Reporting -> Abstracti
 |---|---|---|
 | Test (per project) | `dotnet test tests/PerformanceLab.Core.Tests/PerformanceLab.Core.Tests.csproj` (repeat for each `tests/*/*.csproj`) | verified, all pass. Postgres tests no-op when the DB is down |
 | Build a project | `dotnet build src/PerformanceLab.Web/PerformanceLab.Web.csproj` (pulls in all used libraries) | verified through the test builds |
-| Build / test solution | `dotnet build` / `dotnet test` | **fails**: missing Cli project |
+| Build / test solution | `dotnet build` / `dotnet test` | verified, all pass |
 | Run dashboard | `dotnet run --project src/PerformanceLab.Web` | unverified. `IntegrationTests` checks that `/` renders |
 | Start / stop Postgres | `./infrastructure/scripts/start-databases.ps1` / `stop-databases.ps1` | unverified |
-| Full QA | `./infrastructure/scripts/qa.ps1` | **broken** (needs Cli) |
-| Benchmarks | `dotnet run --project src/PerformanceLab.Cli -- run --benchmark <id> [--quick]` (`list`, `validate`, `environment`, `clean`) | **broken** (Cli missing). Use `--quick` only for dev/QA |
+| Full QA | `./infrastructure/scripts/qa.ps1` (restore, build, test, check committed reports) | unverified |
+| Benchmarks | none yet. A runner CLI is planned | not available |
 | Format | `dotnet format <project>.csproj --verify-no-changes` | unverified. There is no `.editorconfig` |
 
 Postgres connection: `PERFLAB_POSTGRES` env var. If it is unset, the default is `Host=localhost;Port=5432;Database=perf_lab;Username=postgres;Password=perf_lab_dev` (dev-only credentials).

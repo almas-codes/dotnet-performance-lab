@@ -24,10 +24,7 @@ jobs:
       - name: Build Release
         run: dotnet build -c Release --no-restore
 
-      - name: Validate benchmark catalog
-        run: dotnet run --project src/PerformanceLab.Cli -c Release --no-build -- validate
-
-      - name: Test Release
+      - name: Test Release (includes benchmark catalog validation)
         run: dotnet test -c Release --no-build --verbosity normal
 
   benchmark-smoke:
@@ -63,12 +60,8 @@ jobs:
       - name: Build Release
         run: dotnet build -c Release --no-restore
 
-      - name: Quick benchmark smoke
+      # Benchmark smoke runs are disabled until a benchmark runner (planned CLI) exists.
+      - name: Integration tests against PostgreSQL
         env:
           PERFLAB_POSTGRES: Host=localhost;Port=5432;Database=perf_lab;Username=postgres;Password=perf_lab_dev
-        run: dotnet run --project src/PerformanceLab.Cli -c Release --no-build -- run --benchmark dictionary-vs-list --quick
-
-      - name: Database benchmark smoke
-        env:
-          PERFLAB_POSTGRES: Host=localhost;Port=5432;Database=perf_lab;Username=postgres;Password=perf_lab_dev
-        run: dotnet run --project src/PerformanceLab.Cli -c Release --no-build -- run --benchmark tracking-vs-no-tracking --quick
+        run: dotnet test tests/PerformanceLab.IntegrationTests/PerformanceLab.IntegrationTests.csproj -c Release --no-build
