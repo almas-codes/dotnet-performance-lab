@@ -1,5 +1,5 @@
 {
-  "GeneratedUtc": "2026-12-04T18:04:04.3611086+00:00",
+  "GeneratedUtc": "2026-12-04T18:39:50.397315+00:00",
   "Mode": "Quick",
   "Runtime": ".NET 10.0.12",
   "Entries": [
@@ -7,113 +7,113 @@
       "Benchmark": "ChannelVsConcurrentQueueBenchmark",
       "Method": "\u0027Channel (unbounded)\u0027",
       "Parameters": "",
-      "MeanNs": 540981.9173177084,
+      "MeanNs": 609905.0455729166,
       "AllocatedBytes": 133936,
-      "StdDevNs": 34185.65900979682
+      "StdDevNs": 15819.460382967987
     },
     {
       "Benchmark": "ChannelVsConcurrentQueueBenchmark",
       "Method": "ConcurrentQueue",
       "Parameters": "",
-      "MeanNs": 116706.45751953125,
-      "AllocatedBytes": 133184,
-      "StdDevNs": 2833.794165970881
+      "MeanNs": 90183.81754557292,
+      "AllocatedBytes": 133144,
+      "StdDevNs": 4529.721098198777
     },
     {
       "Benchmark": "ListVsDictionaryLookupBenchmark",
       "Method": "Dictionary.TryGetValue",
       "Parameters": "ItemCount=10",
-      "MeanNs": 3.3504530787467957,
+      "MeanNs": 6.203596293926239,
       "AllocatedBytes": 0,
-      "StdDevNs": 2.2272337507464095
+      "StdDevNs": 0.24490329294415616
     },
     {
       "Benchmark": "ListVsDictionaryLookupBenchmark",
       "Method": "Dictionary.TryGetValue",
       "Parameters": "ItemCount=100",
-      "MeanNs": 6.1486730972925825,
+      "MeanNs": 7.4210551877816515,
       "AllocatedBytes": 0,
-      "StdDevNs": 0.6940336200607315
+      "StdDevNs": 0.32284247962660356
     },
     {
       "Benchmark": "ListVsDictionaryLookupBenchmark",
       "Method": "Dictionary.TryGetValue",
       "Parameters": "ItemCount=1000",
-      "MeanNs": 3.2703487823406854,
+      "MeanNs": 8.050682147343954,
       "AllocatedBytes": 0,
-      "StdDevNs": 0.3025201571904783
+      "StdDevNs": 1.0698521108398615
     },
     {
       "Benchmark": "ListVsDictionaryLookupBenchmark",
       "Method": "Dictionary.TryGetValue",
       "Parameters": "ItemCount=100000",
-      "MeanNs": 6.422058244546254,
+      "MeanNs": 7.89922500650088,
       "AllocatedBytes": 0,
-      "StdDevNs": 1.1456667838960346
+      "StdDevNs": 0.46407709929335844
     },
     {
       "Benchmark": "ListVsDictionaryLookupBenchmark",
       "Method": "List.FirstOrDefault",
       "Parameters": "ItemCount=10",
-      "MeanNs": 9.795979162057241,
+      "MeanNs": 10.126576821009317,
       "AllocatedBytes": 0,
-      "StdDevNs": 1.0253732631863604
+      "StdDevNs": 1.2216640619544887
     },
     {
       "Benchmark": "ListVsDictionaryLookupBenchmark",
       "Method": "List.FirstOrDefault",
       "Parameters": "ItemCount=100",
-      "MeanNs": 29.95609939098358,
+      "MeanNs": 47.181205451488495,
       "AllocatedBytes": 0,
-      "StdDevNs": 3.2777569426079833
+      "StdDevNs": 1.4406132647036458
     },
     {
       "Benchmark": "ListVsDictionaryLookupBenchmark",
       "Method": "List.FirstOrDefault",
       "Parameters": "ItemCount=1000",
-      "MeanNs": 431.9641749064128,
+      "MeanNs": 432.183837890625,
       "AllocatedBytes": 0,
-      "StdDevNs": 18.244675851961787
+      "StdDevNs": 29.058371619190638
     },
     {
       "Benchmark": "ListVsDictionaryLookupBenchmark",
       "Method": "List.FirstOrDefault",
       "Parameters": "ItemCount=100000",
-      "MeanNs": 69297.1435546875,
+      "MeanNs": 92351.61539713542,
       "AllocatedBytes": 0,
-      "StdDevNs": 8635.470071301714
+      "StdDevNs": 3508.4106779855665
     },
     {
       "Benchmark": "ReflectionVsSourceGeneratedJsonBenchmark",
       "Method": "\u0027Deserialize (reflection)\u0027",
       "Parameters": "",
-      "MeanNs": 768.8564300537109,
+      "MeanNs": 1010.014565785726,
       "AllocatedBytes": 368,
-      "StdDevNs": 152.87848962475485
+      "StdDevNs": 85.05254961627472
     },
     {
       "Benchmark": "ReflectionVsSourceGeneratedJsonBenchmark",
       "Method": "\u0027Deserialize (source generated)\u0027",
       "Parameters": "",
-      "MeanNs": 847.0176219940186,
+      "MeanNs": 909.6635818481445,
       "AllocatedBytes": 368,
-      "StdDevNs": 236.39962160995378
+      "StdDevNs": 192.94545535716605
     },
     {
       "Benchmark": "ReflectionVsSourceGeneratedJsonBenchmark",
       "Method": "\u0027Serialize (reflection)\u0027",
       "Parameters": "",
-      "MeanNs": 398.34340413411456,
+      "MeanNs": 717.8311347961426,
       "AllocatedBytes": 168,
-      "StdDevNs": 52.676755603388834
+      "StdDevNs": 77.43733144898269
     },
     {
       "Benchmark": "ReflectionVsSourceGeneratedJsonBenchmark",
       "Method": "\u0027Serialize (source generated)\u0027",
       "Parameters": "",
-      "MeanNs": 238.35248947143555,
+      "MeanNs": 441.12549622853595,
       "AllocatedBytes": 168,
-      "StdDevNs": 12.850496478791133
+      "StdDevNs": 13.040432423043212
     }
   ]
 }

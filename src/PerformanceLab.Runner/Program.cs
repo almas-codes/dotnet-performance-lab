@@ -11,7 +11,6 @@ using PerformanceLab.Core.Environment;
 using PerformanceLab.Core.Repository;
 using PerformanceLab.Reporting;
 
-const string DefaultBaseline = "reports/baseline/summary.json";
 const string DefaultCurrent = "reports/latest/summary.json";
 const double DefaultThreshold = 0.10;
 
@@ -65,7 +64,7 @@ static async Task<int> RunBenchmarksAsync(string repoRoot, string[] args)
     {
         if (scenario.BenchmarkType.GetCustomAttribute<RequiresDatabaseAttribute>() is not null && !databaseAvailable)
         {
-            Console.WriteLine($"SKIP {scenario.Id}: PostgreSQL is not reachable. Start it with infrastructure/scripts/start-databases.ps1.");
+            Console.WriteLine($"SKIP {scenario.Id}: PostgreSQL did not accept the connection (not running, or credentials differ from PERFLAB_POSTGRES). See README.");
             skipped.Add(scenario.Id);
             continue;
         }
@@ -99,14 +98,23 @@ static async Task<int> RunGateAsync(string repoRoot, string[] args)
         return 0;
     }
 
-    var baselinePath = Resolve(repoRoot, Option(args, "--baseline") ?? DefaultBaseline);
+    // Baselines are per machine class, so the default is reports/baseline/<environment tag>/summary.json.
+    var baselinePath = Resolve(repoRoot, Option(args, "--baseline")
+        ?? $"reports/baseline/{EnvironmentTag.Current}/summary.json");
     var currentPath = Resolve(repoRoot, Option(args, "--current") ?? DefaultCurrent);
+    var allowMissingBaseline = HasFlag(args, "--allow-missing-baseline");
     var thresholdText = Option(args, "--threshold") ?? DefaultThreshold.ToString(CultureInfo.InvariantCulture);
 
     if (!double.TryParse(thresholdText, NumberStyles.Float, CultureInfo.InvariantCulture, out var threshold) || threshold < 0)
     {
         Console.Error.WriteLine($"Invalid --threshold '{thresholdText}'. Use a fraction, such as 0.10 for 10%.");
         return 2;
+    }
+
+    if (!File.Exists(baselinePath) && allowMissingBaseline)
+    {
+        Console.WriteLine($"NOT ENFORCED: no baseline at {baselinePath}. Record one with the baseline steps in README.md, then commit it.");
+        return 0;
     }
 
     if (!File.Exists(baselinePath) || !File.Exists(currentPath))
@@ -168,8 +176,10 @@ static void PrintUsage()
             --deep           5 warmup, 20 iterations (slow).
             --benchmark id   Run one scenario, for example dictionary-vs-list.
 
-        Regression gate (reports/latest/summary.json vs reports/baseline/summary.json):
-          dotnet run -c Release --project src/PerformanceLab.Runner -- gate [--threshold 0.10] [--baseline path] [--current path]
+        Regression gate (reports/latest/summary.json vs the baseline for this machine):
+          dotnet run -c Release --project src/PerformanceLab.Runner -- gate [--threshold 0.10] [--baseline path] [--current path] [--allow-missing-baseline]
+            Default baseline: reports/baseline/<os>-<arch>/summary.json for this machine.
+            --allow-missing-baseline   exit 0 with a warning when no baseline exists for this machine.
 
         Exit codes: 0 ok, 1 regression or missing benchmark, 2 usage or input error.
         """);

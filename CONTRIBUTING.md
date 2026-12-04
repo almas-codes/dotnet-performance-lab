@@ -8,4 +8,4 @@
 
 Database benchmarks should use `PostgresBenchmarkFixture` and document Docker setup in the benchmark README.
 
-Pull requests run a quick benchmark and the regression gate in CI. If your change is intentionally slower, explain why in the PR and update `reports/baseline/summary.json` on the machine the gate compares against.
+Pull requests run a quick benchmark and the regression gate in CI. If your change is intentionally slower, explain why in the PR and update your machine's baseline in `reports/baseline/<os>-<arch>/` on the machine the gate compares against.

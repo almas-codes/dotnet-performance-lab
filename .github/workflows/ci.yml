@@ -5,6 +5,7 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  workflow_dispatch:
 
 jobs:
   build-test-validate:
@@ -66,11 +67,26 @@ jobs:
         run: dotnet test tests/PerformanceLab.IntegrationTests/PerformanceLab.IntegrationTests.csproj -c Release --no-build
 
       # Pull requests only: quick benchmark run (includes database scenarios, since PostgreSQL is running here),
-      # then compare reports/latest/summary.json with the committed reports/baseline/summary.json.
+      # then compare reports/latest/summary.json with the committed per-machine baseline (reports/baseline/<os>-<arch>/summary.json).
       - name: Quick benchmark run
         if: github.event_name == 'pull_request'
         run: dotnet run -c Release --no-build --project src/PerformanceLab.Runner -- --quick
 
+      # The gate compares with reports/baseline/linux-x64/summary.json. Until that file is committed
+      # (see "Record the Linux baseline" in README.md), the gate prints NOT ENFORCED and passes.
       - name: Regression gate (fails if any benchmark is more than 10% slower than baseline)
         if: github.event_name == 'pull_request'
-        run: dotnet run -c Release --no-build --project src/PerformanceLab.Runner -- gate --threshold 0.10
+        run: dotnet run -c Release --no-build --project src/PerformanceLab.Runner -- gate --threshold 0.10 --allow-missing-baseline
+
+      # Manual only: record the Linux baseline as a downloadable artifact. Commit it yourself
+      # to reports/baseline/linux-x64/summary.json. CI never pushes to main.
+      - name: Record Linux baseline (manual run only)
+        if: github.event_name == 'workflow_dispatch'
+        run: dotnet run -c Release --no-build --project src/PerformanceLab.Runner -- --quick
+
+      - name: Upload Linux baseline candidate (manual run only)
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v4
+        with:
+          name: baseline-linux-x64
+          path: reports/latest/summary.json
