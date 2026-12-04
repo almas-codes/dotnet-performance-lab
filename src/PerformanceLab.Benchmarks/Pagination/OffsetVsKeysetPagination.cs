@@ -22,6 +22,7 @@ public class OffsetVsKeysetPaginationScenario : IBenchmarkScenario
 }
 
 [MemoryDiagnoser]
+[RequiresDatabase]
 public class OffsetVsKeysetPaginationBenchmark
 {
     private PerformanceDbContext _dbContext = null!;

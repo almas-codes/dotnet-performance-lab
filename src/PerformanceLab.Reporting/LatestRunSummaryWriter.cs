@@ -71,7 +71,7 @@ public static class LatestRunSummaryWriter
             writer.WriteLine("No benchmark results found. Run:");
             writer.WriteLine();
             writer.WriteLine("```bash");
-            writer.WriteLine("dotnet run --project src/PerformanceLab.Cli -- run --benchmark dictionary-vs-list --quick");
+            writer.WriteLine("dotnet run -c Release --project src/PerformanceLab.Runner -- --quick --benchmark dictionary-vs-list");
             writer.WriteLine("```");
             return;
         }

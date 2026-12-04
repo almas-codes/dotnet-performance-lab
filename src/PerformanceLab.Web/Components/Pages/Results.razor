@@ -1,0 +1,101 @@
+@page "/results"
+@using System.Globalization
+@using System.Text.Json
+@using PerformanceLab.Core.Repository
+@using PerformanceLab.Reporting
+
+<PageTitle>Latest Results</PageTitle>
+
+<h1>Latest Results</h1>
+<p class="lead">Measurements from the most recent runner invocation, read from <code>reports/latest</code>.</p>
+
+@if (_summary is null)
+{
+    <div class="alert alert-warning">
+        No results found. Run <code>dotnet run -c Release --project src/PerformanceLab.Runner -- --quick</code>
+        from the repository root, then refresh this page.
+    </div>
+}
+else
+{
+    <div class="card mb-4">
+        <div class="card-body">
+            <p class="mb-1"><strong>Mode:</strong> @_summary.Mode</p>
+            <p class="mb-1"><strong>Generated (UTC):</strong> @_summary.GeneratedUtc.UtcDateTime.ToString("yyyy-MM-dd HH:mm:ss")</p>
+            <p class="mb-1"><strong>Runtime:</strong> <code>@_summary.Runtime</code></p>
+            @if (_machine is not null)
+            {
+                <p class="mb-0"><strong>Machine:</strong> @_machine</p>
+            }
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-sm table-striped align-middle">
+            <thead>
+                <tr>
+                    <th>Benchmark</th>
+                    <th>Method</th>
+                    <th>Parameters</th>
+                    <th class="text-end">Mean (ns)</th>
+                    <th class="text-end">StdDev (ns)</th>
+                    <th class="text-end">Allocated (B/op)</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var entry in _summary.Entries)
+                {
+                    <tr>
+                        <td><code>@entry.Benchmark</code></td>
+                        <td>@entry.Method</td>
+                        <td>@entry.Parameters</td>
+                        <td class="text-end">@entry.MeanNs.ToString("N2", CultureInfo.InvariantCulture)</td>
+                        <td class="text-end">@entry.StdDevNs.ToString("N2", CultureInfo.InvariantCulture)</td>
+                        <td class="text-end">@entry.AllocatedBytes.ToString("N0", CultureInfo.InvariantCulture)</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <p class="text-muted small">Timings depend on the machine they were recorded on. Compare runs on the same hardware.</p>
+}
+
+@code {
+    private BenchmarkSummaryDocument? _summary;
+    private string? _machine;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var root = RepositoryLocator.TryFindRoot(AppContext.BaseDirectory);
+        if (root is null)
+        {
+            return;
+        }
+
+        var latest = Path.Combine(root, "reports", "latest");
+        var summaryPath = Path.Combine(latest, "summary.json");
+        if (File.Exists(summaryPath))
+        {
+            _summary = await BenchmarkSummaryJson.ReadAsync(summaryPath);
+        }
+
+        var environmentPath = Path.Combine(latest, "environment.json");
+        if (File.Exists(environmentPath))
+        {
+            using var document = JsonDocument.Parse(await File.ReadAllTextAsync(environmentPath));
+            if (document.RootElement.TryGetProperty("profile", out var profile))
+            {
+                var os = profile.TryGetProperty("OperatingSystem", out var osElement) ? osElement.GetString() : null;
+                var cpu = profile.TryGetProperty("Processor", out var cpuElement) ? cpuElement.GetString() : null;
+                var cores = profile.TryGetProperty("LogicalCores", out var coresElement) ? coresElement.GetInt32() : (int?)null;
+                _machine = string.Join(", ", new[]
+                {
+                    os,
+                    cpu,
+                    cores is null ? null : $"{cores} logical cores"
+                }.Where(part => !string.IsNullOrWhiteSpace(part)));
+            }
+        }
+    }
+}

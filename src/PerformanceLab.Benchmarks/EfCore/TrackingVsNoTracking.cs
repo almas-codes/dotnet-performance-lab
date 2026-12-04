@@ -22,6 +22,7 @@ public class TrackingVsNoTrackingScenario : IBenchmarkScenario
 }
 
 [MemoryDiagnoser]
+[RequiresDatabase]
 public class TrackingVsNoTrackingBenchmark
 {
     private PerformanceDbContext _dbContext = null!;

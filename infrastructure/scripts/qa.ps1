@@ -9,8 +9,8 @@ if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 dotnet build --no-restore -c Release
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-# Catalog validation runs inside BenchmarkValidationTests. Benchmark runs and the
-# environment fingerprint are skipped until a benchmark runner (planned CLI) exists.
+# Catalog validation runs inside BenchmarkValidationTests. Benchmark runs are not part of QA
+# (too slow). Run the runner with --quick manually and use the regression gate to compare.
 Write-Host "`n[2/3] Unit & integration tests (includes catalog validation)" -ForegroundColor Yellow
 dotnet test -c Release --no-build --verbosity minimal
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

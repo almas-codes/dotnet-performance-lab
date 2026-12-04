@@ -26,7 +26,6 @@ public sealed record EnvironmentProfile(
     string Architecture,
     string Processor,
     int LogicalCores,
-    int PhysicalCores,
     string Runtime,
     string RuntimeVersion,
     string Jit);

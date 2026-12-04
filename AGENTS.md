@@ -4,9 +4,10 @@
 `dotnet-performance-lab` is a catalog of reproducible BenchmarkDotNet experiments that answer concrete .NET engineering questions, such as dictionary vs list lookup, EF Core vs Dapper vs ADO.NET, and offset vs keyset pagination. Every scenario carries an id, category, description, hypothesis, a benchmark class with a baseline, and a methodology README. Database scenarios run against a local PostgreSQL started with Docker Compose. A Blazor Server dashboard lists the catalog.
 
 ## Known repo state (read first)
-- `src/PerformanceLab.Cli` does not exist (it is planned). It was removed from the `.slnx`, CI, `qa.ps1`, README, CONTRIBUTING and `Home.razor`. Catalog validation runs in `BenchmarkValidationTests`. Benchmarks cannot be run from the command line yet.
+- `src/PerformanceLab.Runner` (console app) runs the benchmarks: `dotnet run -c Release --project src/PerformanceLab.Runner -- --quick [--benchmark <id>]`. It writes `reports/latest/` and has a `gate` subcommand that compares with `reports/baseline/summary.json`. `src/PerformanceLab.Cli` was never created and is not referenced anywhere.
+- Benchmarks marked `[RequiresDatabase]` are skipped by the runner when PostgreSQL is unreachable.
+- `RepositoryLocator` (Core) finds the repo root by walking up to `dotnet-performance-lab.slnx`. The runner and the Web results page use it.
 - `global.json` pins SDK `10.0.100` with `rollForward: latestFeature`. CI's `setup-dotnet` reads it.
-- No project has an entry point that runs benchmarks: there is no `Main`, `BenchmarkSwitcher` or `BenchmarkRunner` under `src/`.
 - These projects contain only a `.csproj`, no sources: `PerformanceLab.Data.Dapper`, `PerformanceLab.Data.AdoNet`, and the projects that are not in the solution (`AspNetCore`, `Caching`, `Concurrency`, `Runtime`, `Serialization`).
 - Do not "fix" any of this unless the task asks you to. Work around it with the per-project commands below.
 
@@ -25,13 +26,15 @@
 | `src/PerformanceLab.Data.EfCore` | `PerformanceDbContext` (Npgsql). There are no migrations: the schema comes from `EnsureCreatedAsync`. |
 | `src/PerformanceLab.Data.Dapper`, `.Data.AdoNet` | Package-reference shells only, with no code. |
 | `src/PerformanceLab.Analysis` | `BenchmarkResultAnalyzer` (stability check, percent difference). |
-| `src/PerformanceLab.Reporting` | `LatestRunSummaryWriter`: reads BDN `*-report-full.json` and writes `reports/latest/summary.md`. |
-| `src/PerformanceLab.Web` | Blazor Server dashboard. `Components/Pages/Home.razor` renders the catalog. `Counter`/`Weather` are leftover template pages. |
+| `src/PerformanceLab.Reporting` | `LatestRunSummaryWriter`: reads BDN `*-report-full.json` and writes `reports/latest/summary.md`. `BenchmarkSummaryJson`: reads and writes `summary.json` (the gate input). |
+| `src/PerformanceLab.Runner` | Console entry point. Runs scenarios through BenchmarkDotNet, writes `reports/latest/`, and runs `gate`. |
+| `src/PerformanceLab.Web` | Blazor Server dashboard. `Home.razor` renders the catalog. `Results.razor` (`/results`) shows `reports/latest/summary.json`. |
 | `tests/*` | xunit projects: `Analysis.Tests`, `Core.Tests`, `Reporting.Tests`, `BenchmarkValidationTests`, `IntegrationTests` (Web + Postgres). |
 | `benchmarks/<Category>/<id>/README.md` | Per-scenario methodology. The validator requires this file. |
 | `docs/methodology/fair-comparison.md` | Benchmarking rules. |
 | `infrastructure/` | Docker Compose for Postgres, plus `start-databases.ps1`, `stop-databases.ps1` and `qa.ps1`. |
-| `reports/latest/` | `summary.md`, `summary.json` and `environment.json` are tracked. `raw/` (BDN artifacts) is gitignored. |
+| `reports/latest/` | `summary.md`, `summary.json` and `environment.json` are tracked. `raw/` (BDN artifacts) is gitignored and deleted at the start of each runner run. |
+| `reports/baseline/` | `summary.json`, the committed reference for the regression gate. |
 
 Dependency direction: `Web -> Benchmarks, Core, Analysis, Reporting -> Abstractions`. `Benchmarks -> Core, Data.EfCore, Data.Dapper, Data.AdoNet`. `Data.* -> Data -> Abstractions`. `Core -> Abstractions` (+BenchmarkDotNet). `Abstractions` has no references. Keep dependencies pointing downward.
 
@@ -40,11 +43,13 @@ Dependency direction: `Web -> Benchmarks, Core, Analysis, Reporting -> Abstracti
 |---|---|---|
 | Test (per project) | `dotnet test tests/PerformanceLab.Core.Tests/PerformanceLab.Core.Tests.csproj` (repeat for each `tests/*/*.csproj`) | verified, all pass. Postgres tests no-op when the DB is down |
 | Build a project | `dotnet build src/PerformanceLab.Web/PerformanceLab.Web.csproj` (pulls in all used libraries) | verified through the test builds |
-| Build / test solution | `dotnet build` / `dotnet test` | verified, all pass |
+| Build / test solution | `dotnet build dotnet-performance-lab.slnx` / `dotnet test dotnet-performance-lab.slnx` | verified, all pass |
 | Run dashboard | `dotnet run --project src/PerformanceLab.Web` | unverified. `IntegrationTests` checks that `/` renders |
 | Start / stop Postgres | `./infrastructure/scripts/start-databases.ps1` / `stop-databases.ps1` | unverified |
 | Full QA | `./infrastructure/scripts/qa.ps1` (restore, build, test, check committed reports) | unverified |
-| Benchmarks | none yet. A runner CLI is planned | not available |
+| Quick benchmark run | `dotnet run -c Release --project src/PerformanceLab.Runner -- --quick` (add `--benchmark <id>` for one) | verified for the non-database scenarios on Windows. Database scenarios need Postgres |
+| Full benchmark run | `dotnet run -c Release --project src/PerformanceLab.Runner --` (Standard) | unverified and slow. Do not use as a check |
+| Regression gate | `dotnet run -c Release --project src/PerformanceLab.Runner -- gate --threshold 0.10` | compares `reports/latest` with `reports/baseline`. Runs on PRs in CI |
 | Format | `dotnet format <project>.csproj --verify-no-changes` | unverified. There is no `.editorconfig` |
 
 Postgres connection: `PERFLAB_POSTGRES` env var. If it is unset, the default is `Host=localhost;Port=5432;Database=perf_lab;Username=postgres;Password=perf_lab_dev` (dev-only credentials).
@@ -54,7 +59,8 @@ Postgres connection: `PERFLAB_POSTGRES` env var. If it is unset, the default is 
 2. `ReflectionBenchmarkCatalog(Assembly)` discovers scenarios by reflection (`Activator.CreateInstance`, so it needs a parameterless constructor) and sorts them by `Category`, then `Name`.
 3. `BenchmarkCatalogValidator.Validate(assembly, repoRoot)` returns `BenchmarkValidationIssue(Code, Message)` for: an empty catalog, a missing or duplicate id, missing metadata, fewer than 2 `[Benchmark]` methods, no `Baseline = true` method, or a missing `benchmarks/<Category>/<Id>/README.md`.
 4. `PerformanceLabBenchmarkConfig(BenchmarkRunMode)` adds MemoryDiagnoser and the GitHub Markdown and full JSON exporters, and sets `ArtifactsPath` to `<cwd>/reports/latest/raw`. Quick runs 1 warmup and 3 iterations, Standard 3/10, Deep 5/20.
-5. `LatestRunSummaryWriter.ReadEntries(rawDir)` reads those artifacts, and `WriteMarkdownSummary(repoRoot, entries)` writes `reports/latest/summary.md`. `EnvironmentFingerprint.WriteAsync` writes `environment.json`.
+5. The runner (`PerformanceLab.Runner/Program.cs`) runs each scenario's `BenchmarkType` with `BenchmarkRunner.Run`. Then `LatestRunSummaryWriter.ReadEntries(rawDir)` reads the artifacts, `WriteMarkdownSummary` writes `summary.md`, `BenchmarkSummaryJson.WriteAsync` writes `summary.json`, and `EnvironmentFingerprint.WriteAsync` writes `environment.json`.
+6. The gate: `RegressionGate.Evaluate` (Analysis) takes baseline and current means keyed by `Benchmark | Method | Parameters`. It fails on a ratio above the threshold, or on a baseline key missing from the current run. New keys are informational.
 6. Web registers `IBenchmarkCatalog` as a singleton built from the Benchmarks assembly (`src/PerformanceLab.Web/Program.cs`). `Program.Partial.cs` exposes `Program` for `WebApplicationFactory`.
 
 ## Conventions
@@ -71,7 +77,9 @@ Postgres connection: `PERFLAB_POSTGRES` env var. If it is unset, the default is 
 - **Change run modes or exporters:** `src/PerformanceLab.Core/Configuration/PerformanceLabBenchmarkConfig.cs`.
 - **Add a validation rule:** `src/PerformanceLab.Core/Validation/BenchmarkCatalogValidator.cs`, plus a test in `tests/PerformanceLab.Core.Tests`.
 - **Change the summary report:** `src/PerformanceLab.Reporting/LatestRunSummaryWriter.cs`, plus `tests/PerformanceLab.Reporting.Tests`.
-- **Dashboard UI:** `src/PerformanceLab.Web/Components/Pages/Home.razor`. `IntegrationTests/WebDashboardTests.cs` asserts on its text.
+- **Dashboard UI:** `src/PerformanceLab.Web/Components/Pages/Home.razor`. `IntegrationTests/WebDashboardTests.cs` asserts on its text. Results page: `Components/Pages/Results.razor`.
+- **Runner CLI options or gate logic:** `src/PerformanceLab.Runner/Program.cs` (wiring), `src/PerformanceLab.Analysis/RegressionGate.cs` (logic, tested in `tests/PerformanceLab.Analysis.Tests`).
+- **Summary JSON shape:** `src/PerformanceLab.Reporting/BenchmarkSummaryJson.cs`. Changing it invalidates `reports/baseline/summary.json`.
 
 ## Guardrails
 - Do not edit `src/PerformanceLab.Web/wwwroot/lib/bootstrap/` (vendored), `bin/`, `obj/`, `reports/latest/raw/` or `BenchmarkDotNet.Artifacts/`. Don't commit machine-specific timings.
@@ -79,4 +87,6 @@ Postgres connection: `PERFLAB_POSTGRES` env var. If it is unset, the default is 
 - Treat scenario ids and `benchmarks/<Category>/<id>/` paths as public: README, CI and reports refer to them.
 - Keep `IBenchmarkScenario` stable. Every scenario and the validator depend on it.
 - Don't run full (non-`--quick`) benchmark suites as a check, because they are slow.
+- `reports/baseline/summary.json` is machine-specific. Refresh it only on the machine that runs the gate, and say so in the commit message.
+- Mark new database-backed benchmark classes with `[RequiresDatabase]`, or the runner will try to run them without PostgreSQL.
 - Before finishing, run `dotnet test` on every affected `tests/*/*.csproj`. If you touch the catalog or a scenario, also run `BenchmarkValidationTests` and `Core.Tests`, which run the validator against the real repo.

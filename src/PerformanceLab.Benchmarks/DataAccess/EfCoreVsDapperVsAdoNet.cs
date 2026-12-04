@@ -24,6 +24,7 @@ public class EfCoreVsDapperVsAdoNetScenario : IBenchmarkScenario
 }
 
 [MemoryDiagnoser]
+[RequiresDatabase]
 public class EfCoreVsDapperVsAdoNetBenchmark
 {
     private string _connectionString = null!;

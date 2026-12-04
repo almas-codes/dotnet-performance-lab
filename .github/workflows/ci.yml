@@ -60,8 +60,17 @@ jobs:
       - name: Build Release
         run: dotnet build -c Release --no-restore
 
-      # Benchmark smoke runs are disabled until a benchmark runner (planned CLI) exists.
       - name: Integration tests against PostgreSQL
         env:
           PERFLAB_POSTGRES: Host=localhost;Port=5432;Database=perf_lab;Username=postgres;Password=perf_lab_dev
         run: dotnet test tests/PerformanceLab.IntegrationTests/PerformanceLab.IntegrationTests.csproj -c Release --no-build
+
+      # Pull requests only: quick benchmark run (includes database scenarios, since PostgreSQL is running here),
+      # then compare reports/latest/summary.json with the committed reports/baseline/summary.json.
+      - name: Quick benchmark run
+        if: github.event_name == 'pull_request'
+        run: dotnet run -c Release --no-build --project src/PerformanceLab.Runner -- --quick
+
+      - name: Regression gate (fails if any benchmark is more than 10% slower than baseline)
+        if: github.event_name == 'pull_request'
+        run: dotnet run -c Release --no-build --project src/PerformanceLab.Runner -- gate --threshold 0.10

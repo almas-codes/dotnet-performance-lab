@@ -13,7 +13,6 @@ public static class EnvironmentFingerprint
             Architecture: RuntimeInformation.OSArchitecture.ToString(),
             Processor: GetProcessorDescription(),
             LogicalCores: global::System.Environment.ProcessorCount,
-            PhysicalCores: global::System.Environment.ProcessorCount,
             Runtime: RuntimeInformation.FrameworkDescription,
             RuntimeVersion: global::System.Environment.Version.ToString(),
             Jit: RuntimeInformation.ProcessArchitecture.ToString());

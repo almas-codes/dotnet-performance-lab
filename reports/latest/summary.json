@@ -1,14 +1,119 @@
 {
-  "repository": "dotnet-performance-lab",
-  "runtime": ".NET 10",
-  "note": "Run `dotnet run --project src/PerformanceLab.Cli -- environment` to refresh machine-specific values.",
-  "benchmarkCount": 6,
-  "categories": [
-    "Collections",
-    "Concurrency",
-    "DataAccess",
-    "EfCore",
-    "Pagination",
-    "Serialization"
+  "GeneratedUtc": "2026-12-04T18:04:04.3611086+00:00",
+  "Mode": "Quick",
+  "Runtime": ".NET 10.0.12",
+  "Entries": [
+    {
+      "Benchmark": "ChannelVsConcurrentQueueBenchmark",
+      "Method": "\u0027Channel (unbounded)\u0027",
+      "Parameters": "",
+      "MeanNs": 540981.9173177084,
+      "AllocatedBytes": 133936,
+      "StdDevNs": 34185.65900979682
+    },
+    {
+      "Benchmark": "ChannelVsConcurrentQueueBenchmark",
+      "Method": "ConcurrentQueue",
+      "Parameters": "",
+      "MeanNs": 116706.45751953125,
+      "AllocatedBytes": 133184,
+      "StdDevNs": 2833.794165970881
+    },
+    {
+      "Benchmark": "ListVsDictionaryLookupBenchmark",
+      "Method": "Dictionary.TryGetValue",
+      "Parameters": "ItemCount=10",
+      "MeanNs": 3.3504530787467957,
+      "AllocatedBytes": 0,
+      "StdDevNs": 2.2272337507464095
+    },
+    {
+      "Benchmark": "ListVsDictionaryLookupBenchmark",
+      "Method": "Dictionary.TryGetValue",
+      "Parameters": "ItemCount=100",
+      "MeanNs": 6.1486730972925825,
+      "AllocatedBytes": 0,
+      "StdDevNs": 0.6940336200607315
+    },
+    {
+      "Benchmark": "ListVsDictionaryLookupBenchmark",
+      "Method": "Dictionary.TryGetValue",
+      "Parameters": "ItemCount=1000",
+      "MeanNs": 3.2703487823406854,
+      "AllocatedBytes": 0,
+      "StdDevNs": 0.3025201571904783
+    },
+    {
+      "Benchmark": "ListVsDictionaryLookupBenchmark",
+      "Method": "Dictionary.TryGetValue",
+      "Parameters": "ItemCount=100000",
+      "MeanNs": 6.422058244546254,
+      "AllocatedBytes": 0,
+      "StdDevNs": 1.1456667838960346
+    },
+    {
+      "Benchmark": "ListVsDictionaryLookupBenchmark",
+      "Method": "List.FirstOrDefault",
+      "Parameters": "ItemCount=10",
+      "MeanNs": 9.795979162057241,
+      "AllocatedBytes": 0,
+      "StdDevNs": 1.0253732631863604
+    },
+    {
+      "Benchmark": "ListVsDictionaryLookupBenchmark",
+      "Method": "List.FirstOrDefault",
+      "Parameters": "ItemCount=100",
+      "MeanNs": 29.95609939098358,
+      "AllocatedBytes": 0,
+      "StdDevNs": 3.2777569426079833
+    },
+    {
+      "Benchmark": "ListVsDictionaryLookupBenchmark",
+      "Method": "List.FirstOrDefault",
+      "Parameters": "ItemCount=1000",
+      "MeanNs": 431.9641749064128,
+      "AllocatedBytes": 0,
+      "StdDevNs": 18.244675851961787
+    },
+    {
+      "Benchmark": "ListVsDictionaryLookupBenchmark",
+      "Method": "List.FirstOrDefault",
+      "Parameters": "ItemCount=100000",
+      "MeanNs": 69297.1435546875,
+      "AllocatedBytes": 0,
+      "StdDevNs": 8635.470071301714
+    },
+    {
+      "Benchmark": "ReflectionVsSourceGeneratedJsonBenchmark",
+      "Method": "\u0027Deserialize (reflection)\u0027",
+      "Parameters": "",
+      "MeanNs": 768.8564300537109,
+      "AllocatedBytes": 368,
+      "StdDevNs": 152.87848962475485
+    },
+    {
+      "Benchmark": "ReflectionVsSourceGeneratedJsonBenchmark",
+      "Method": "\u0027Deserialize (source generated)\u0027",
+      "Parameters": "",
+      "MeanNs": 847.0176219940186,
+      "AllocatedBytes": 368,
+      "StdDevNs": 236.39962160995378
+    },
+    {
+      "Benchmark": "ReflectionVsSourceGeneratedJsonBenchmark",
+      "Method": "\u0027Serialize (reflection)\u0027",
+      "Parameters": "",
+      "MeanNs": 398.34340413411456,
+      "AllocatedBytes": 168,
+      "StdDevNs": 52.676755603388834
+    },
+    {
+      "Benchmark": "ReflectionVsSourceGeneratedJsonBenchmark",
+      "Method": "\u0027Serialize (source generated)\u0027",
+      "Parameters": "",
+      "MeanNs": 238.35248947143555,
+      "AllocatedBytes": 168,
+      "StdDevNs": 12.850496478791133
+    }
   ]
 }
