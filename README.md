@@ -9,6 +9,41 @@ Reproducible BenchmarkDotNet benchmarks for .NET 10. The lab answers concrete qu
 
 Every benchmark ships with its source, a stated hypothesis, and methodology notes. This repository tells you how to measure a question, not what to optimize.
 
+## Why it's the right choice
+
+- **A slowdown fails the pull request.** `runner gate` fails when a benchmark's mean is more than 10% above its baseline, and CI runs it on every pull request. You learn about a regression during review, not after release. ([`RegressionGate.cs`](src/PerformanceLab.Analysis/RegressionGate.cs), [`ci.yml`](.github/workflows/ci.yml))
+- **Baselines are kept per machine.** Each baseline lives in `reports/baseline/<os>-<arch>/`, so a Windows run is never compared with a Linux baseline. You avoid failures that come from hardware differences rather than from your change.
+- **Each run records its environment.** `environment.json` stores the OS, architecture, runtime version and JIT for every run. You can see what hardware and .NET version produced a number before you trust it.
+- **Each question states a hypothesis and a baseline.** The catalog validator rejects a scenario with fewer than two `[Benchmark]` methods, no `Baseline = true` method, or no methodology README. Every comparison therefore starts from a stated reference point.
+- **A results page shows the latest run.** `/results` reads `reports/latest/` and shows the summary and environment next to each other, so you do not have to open JSON files to see the most recent numbers.
+
+## How it compares
+
+| Tool | What it is | Pick it instead when |
+|---|---|---|
+| **BenchmarkDotNet** (this project's measuring tool) | A .NET library for micro-benchmarks. It runs a method many times in one process and reports mean, error and allocations. | You want to measure a method or a small piece of code. This project uses BenchmarkDotNet directly, so the lab and BenchmarkDotNet work together. Use the lab if you also want a catalog, a runner, a baseline gate and reports. |
+| **ASP.NET Core Crank** (`dotnet/crank`) | Microsoft's benchmark tool for ASP.NET Core applications. It deploys an app and a load generator, runs a job defined in a configuration file, and collects throughput and latency. | You want to measure a whole web application over HTTP, including the framework, the server and the network path, rather than one method. |
+| **k6 or wrk** (generic load-testing tools) | Command-line load generators. They send HTTP traffic to any running service and report requests per second and latency percentiles. | You want to load-test a running service that may use any stack, and you care about its behaviour under concurrent traffic rather than the cost of code inside .NET. |
+
+This lab does not replace any of these tools. It covers the in-process, micro-level questions that BenchmarkDotNet answers, and adds the catalog, gate and reports around them.
+
+## Key facts
+
+| Item | Value |
+|---|---|
+| .NET version | .NET 10 (`net10.0`). `global.json` pins SDK `10.0.100` with `rollForward: latestFeature`. |
+| Tests | 32 tests passed (0 failed) on `dotnet test dotnet-performance-lab.slnx`, run on Windows 10 with .NET 10.0.12. The three PostgreSQL integration tests return early when no database is reachable, so they pass without it. |
+| License | MIT. See [LICENSE](LICENSE). |
+| CI | GitHub Actions workflow [`.github/workflows/ci.yml`](.github/workflows/ci.yml). It builds and tests every push and pull request to `main`, and runs the quick benchmark and gate on pull requests. |
+
+**Not run in this environment:** the three database scenarios (`efcore-vs-dapper-vs-adonet`, `tracking-vs-no-tracking`, `offset-vs-keyset`). They need Docker or a reachable PostgreSQL server, and no numbers for them are reported here. The CI pull-request job also runs them against a PostgreSQL service container, but this README reports no numbers from that job.
+
+## Who it is for
+
+- **.NET engineers** who want to check a performance claim, such as "dictionary lookups beat list scans", before they change production code.
+- **Teams** that want a regression check on benchmark timings in pull requests, and who accept that quick-mode numbers are noisy (see [Known limit](#known-limit-noise-in-quick-mode)).
+- **Authors** who want to add a benchmark that is reviewed against a written hypothesis and methodology, following [CONTRIBUTING.md](CONTRIBUTING.md).
+
 ## Features
 
 - **Benchmark runner.** [`src/PerformanceLab.Runner`](src/PerformanceLab.Runner/Program.cs) runs the catalog through BenchmarkDotNet and writes Markdown, JSON and environment reports to [`reports/latest/`](reports/latest/).
